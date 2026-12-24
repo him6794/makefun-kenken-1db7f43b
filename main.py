@@ -1,54 +1,50 @@
 import os,sys
 I=os.getenv('MAKEFUN_INPUT_DIR') or os.getenv('INPUT_DIR') or '/input'
 O=os.getenv('MAKEFUN_OUTPUT_DIR') or os.getenv('OUTPUT_DIR') or '/output'
-def cage_ok(cage, grid, N, override=None):
-    cells, target, op = cage
-    vals=[]
-    for r,c in cells:
-        v=override[2] if override and (r,c)==(override[0],override[1]) else grid[r][c]
-        if v: vals.append(v)
-    if len(vals)==len(cells):
-        if op is None: return len(vals)==1 and vals[0]==target
-        if op=='+': return sum(vals)==target
-        if op=='*':
-            p=1
-            for v in vals: p*=v
-            return p==target
-        if op=='-': return abs(vals[0]-vals[1])==target
-        if op=='/': return max(vals)%min(vals)==0 and max(vals)//min(vals)==target
-        return False
-    rem=len(cells)-len(vals)
-    if op is None: return True
-    if op=='+':
-        s=sum(vals)
-        return s<=target<=s+N*rem
-    if op=='*':
-        p=1
-        for v in vals: p*=v
-        return target%p==0 and (target//p)<=N**rem
-    if op in ('-','/'):
-        if not vals: return True
-        a=vals[0]
-        if op=='-':
-            return any((a-target>=1 and a-target<=N) or (a+target<=N) for _ in [0])
-        return any((a%target==0 and 1<=a//target<=N) or (1<=a*target<=N) for _ in [0])
-    return True
 def solve(N, cages):
     grid=[[0]*N for _ in range(N)]
     row_used=[0]*N; col_used=[0]*N
-    cell_cage={}
+    cell_cage=[[-1]*N for _ in range(N)]
     for ci,(cells,_,_) in enumerate(cages):
-        for cell in cells: cell_cage[cell]=ci
+        for r,c in cells: cell_cage[r][c]=ci
+    # Pre-fill single-cell cages.
     for cells,target,op in cages:
         if op is None:
             r,c=cells[0]; grid[r][c]=target
             row_used[r]|=1<<target; col_used[c]|=1<<target
+    # Incremental cage state.
+    csize=[len(cells) for cells,_,_ in cages]
+    ccnt=[0]*len(cages); csum=[0]*len(cages); cprod=[1]*len(cages); cfirst=[0]*len(cages)
+    def feasible(ci, d, extra_first):
+        cells,target,op=cages[ci]
+        rem=csize[ci]-ccnt[ci]-1
+        if op is None: return True
+        if op=='+':
+            return csum[ci]+d<=target<=csum[ci]+d+N*rem
+        if op=='*':
+            p=cprod[ci]*d
+            return target%p==0 and (target//p)<=N**rem
+        if op=='-':
+            if ccnt[ci]==0:
+                return (d-target>=1 and d-target<=N) or (d+target<=N)
+            return abs(extra_first-d)==target
+        if op=='/':
+            if ccnt[ci]==0:
+                return (d%target==0 and 1<=d//target<=N) or (1<=d*target<=N)
+            return max(extra_first,d)%min(extra_first,d)==0 and max(extra_first,d)//min(extra_first,d)==target
+        return True
+    FULL=(1<<(N+1))-2
     def candidates(r,c):
-        used=row_used[r]|col_used[c]
-        cage=cages[cell_cage[(r,c)]]
-        return [d for d in range(1,N+1) if not (used>>d)&1 and cage_ok(cage, grid, N, (r,c,d)) ]
+        avail=FULL & ~(row_used[r]|col_used[c])
+        ci=cell_cage[r][c]
+        first=cfirst[ci]
+        out=[]
+        while avail:
+            b=avail & -avail; avail^=b
+            d=b.bit_length()-1
+            if feasible(ci,d,first): out.append(d)
+        return out
     def search():
-        # MRV
         best=None; best_cands=None
         for r in range(N):
             for c in range(N):
@@ -60,10 +56,14 @@ def solve(N, cages):
                         if len(cands)==1: break
             if best_cands is not None and len(best_cands)==1: break
         if best is None: return True
-        r,c=best
+        r,c=best; ci=cell_cage[r][c]
+        saved_first=cfirst[ci]
         for d in best_cands:
             grid[r][c]=d; row_used[r]|=1<<d; col_used[c]|=1<<d
-            if cage_ok(cages[cell_cage[(r,c)]], grid, N) and search(): return True
+            if ccnt[ci]==0: cfirst[ci]=d
+            ccnt[ci]+=1; csum[ci]+=d; cprod[ci]*=d
+            if search(): return True
+            ccnt[ci]-=1; csum[ci]-=d; cprod[ci]//=d; cfirst[ci]=saved_first
             grid[r][c]=0; row_used[r]&=~(1<<d); col_used[c]&=~(1<<d)
         return False
     if search(): return grid
