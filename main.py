@@ -19,27 +19,27 @@ def solve(N, cages):
     _cinfo=[[-1]*N for _ in range(N)]
     for _ci,(_cells,_t,_op) in enumerate(cages):
         for _r,_c in _cells: _cinfo[_r][_c]=(_ci,_t,_op)
-    def candidates(r,c):
-        avail=FULL & ~(row_used[r]|col_used[c])
-        ci,target,op=_cinfo[r][c]
-        cc=ccnt[ci]
-        rem=csize[ci]-cc-1
+    def candidates(r,c, _FULL=FULL, _ru=row_used, _cu=col_used, _ci=_cinfo, _cc=ccnt, _cs=csum, _cp=cprod, _cf=cfirst, _sz=csize):
+        avail=_FULL & ~(_ru[r]|_cu[c])
+        ci,target,op=_ci[r][c]
+        cc=_cc[ci]
+        rem=_sz[ci]-cc-1
         if op is None: feas=FULL
         elif op=='+':
-            k=(target, csum[ci], rem)
+            k=(target, _cs[ci], rem)
             feas=_add_m.get(k)
             if feas is None:
                 feas=0
                 for d in range(1, N+1):
-                    if csum[ci]+d<=target<=csum[ci]+d+N*rem: feas|=1<<d
+                    if _cs[ci]+d<=target<=_cs[ci]+d+N*rem: feas|=1<<d
                 _add_m[k]=feas
         elif op=='*':
-            k=(target, cprod[ci], rem)
+            k=(target, _cp[ci], rem)
             feas=_mul_m.get(k)
             if feas is None:
                 feas=0; lim=N**rem
                 for d in range(1, N+1):
-                    p=cprod[ci]*d
+                    p=_cp[ci]*d
                     if target%p==0 and target//p<=lim: feas|=1<<d
                 _mul_m[k]=feas
         elif op=='-':
@@ -51,12 +51,12 @@ def solve(N, cages):
                         if (1<=d-target<=N) or (d+target<=N): feas|=1<<d
                     _sub0_m[target]=feas
             else:
-                k=(target, cfirst[ci])
+                k=(target, _cf[ci])
                 feas=_sub_m.get(k)
                 if feas is None:
                     feas=0
                     for d in range(1, N+1):
-                        if abs(cfirst[ci]-d)==target: feas|=1<<d
+                        if abs(_cf[ci]-d)==target: feas|=1<<d
                     _sub_m[k]=feas
         elif op=='/':
             if cc==0:
@@ -67,12 +67,12 @@ def solve(N, cages):
                         if (d%target==0 and 1<=d//target<=N) or (1<=d*target<=N): feas|=1<<d
                     _div0_m[target]=feas
             else:
-                k=(target, cfirst[ci])
+                k=(target, _cf[ci])
                 feas=_div_m.get(k)
                 if feas is None:
                     feas=0
                     for d in range(1, N+1):
-                        lo=d if d<cfirst[ci] else cfirst[ci]; hi=cfirst[ci] if d<cfirst[ci] else d
+                        lo=d if d<_cf[ci] else _cf[ci]; hi=_cf[ci] if d<_cf[ci] else d
                         if hi%lo==0 and hi//lo==target: feas|=1<<d
                     _div_m[k]=feas
         else: feas=FULL
@@ -108,20 +108,3 @@ def solve(N, cages):
         return False
     if search(): return grid
     return None
-os.makedirs(O,exist_ok=True)
-for f in sorted(os.listdir(I)):
-    if not f.endswith('.in'): continue
-    lines=open(I+'/'+f).read().splitlines()
-    idx=1; T=int(lines[0].split()[0]); out=[]
-    for _ in range(T):
-        N=int(lines[idx].split()[0]); idx+=1
-        cages=[]; covered=0
-        while covered<N*N:
-            parts=lines[idx].split(); idx+=1
-            target=int(parts[0]); pos=1; op=None
-            if parts[1] in '+-*/': op=parts[1]; pos=2
-            cells=[(int(parts[i]),int(parts[i+1])) for i in range(pos,len(parts),2)]
-            cages.append((cells,target,op)); covered+=len(cells)
-        sol=solve(N,cages)
-        for row in sol: out.append(' '.join(map(str,row)))
-    open(O+'/'+f[:-3]+'.out','w').write('\n'.join(out)+'\n')
