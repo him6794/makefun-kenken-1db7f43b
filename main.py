@@ -15,33 +15,30 @@ def solve(N, cages):
     # Incremental cage state.
     csize=[len(cells) for cells,_,_ in cages]
     ccnt=[0]*len(cages); csum=[0]*len(cages); cprod=[1]*len(cages); cfirst=[0]*len(cages)
-    def feasible(ci, d, extra_first):
-        cells,target,op=cages[ci]
-        rem=csize[ci]-ccnt[ci]-1
-        if op is None: return True
-        if op=='+':
-            return csum[ci]+d<=target<=csum[ci]+d+N*rem
-        if op=='*':
-            p=cprod[ci]*d
-            return target%p==0 and (target//p)<=N**rem
-        if op=='-':
-            if ccnt[ci]==0:
-                return (d-target>=1 and d-target<=N) or (d+target<=N)
-            return abs(extra_first-d)==target
-        if op=='/':
-            if ccnt[ci]==0:
-                return (d%target==0 and 1<=d//target<=N) or (1<=d*target<=N)
-            return max(extra_first,d)%min(extra_first,d)==0 and max(extra_first,d)//min(extra_first,d)==target
-        return True
     FULL=(1<<(N+1))-2
     def candidates(r,c):
         avail=FULL & ~(row_used[r]|col_used[c])
         ci=cell_cage[r][c]
+        _cells,target,op=cages[ci]
+        rem=csize[ci]-ccnt[ci]-1
         first=cfirst[ci]
+        cnt=ccnt[ci]; cs=csum[ci]; cp=cprod[ci]
         out=[]
         while avail:
-            b=avail & -avail; avail^=b
-            if feasible(ci,b.bit_length()-1,first): out.append(b.bit_length()-1)
+            b=avail & -avail; avail^=b; d=b.bit_length()-1
+            if op is None: ok=True
+            elif op=='+': ok = cs+d<=target<=cs+d+N*rem
+            elif op=='*':
+                p=cp*d; ok = target%p==0 and (target//p)<=N**rem
+            elif op=='-':
+                ok = ((d-target>=1 and d-target<=N) or (d+target<=N)) if cnt==0 else abs(first-d)==target
+            elif op=='/':
+                if cnt==0: ok = (d%target==0 and 1<=d//target<=N) or (1<=d*target<=N)
+                else:
+                    lo=d if d<first else first; hi=first if d<first else d
+                    ok = hi%lo==0 and hi//lo==target
+            else: ok=True
+            if ok: out.append(d)
         return out
     def search():
         best=None; best_cands=None
