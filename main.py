@@ -16,60 +16,6 @@ def solve(N, cages):
     # Digit-feasibility masks (bit d set iff digit d can be placed in this
     # cage state). Cached per (op, target, incremental state, rem).
     _add_m={}; _mul_m={}; _sub0_m={}; _div0_m={}; _sub_m={}; _div_m={}
-    def _mask_add(target, cs, rem):
-        k=(target, cs, rem)
-        m=_add_m.get(k)
-        if m is None:
-            m=0
-            for d in range(1, N+1):
-                if cs+d<=target<=cs+d+N*rem: m|=1<<d
-            _add_m[k]=m
-        return m
-    def _mask_mul(target, cp, rem):
-        k=(target, cp, rem)
-        m=_mul_m.get(k)
-        if m is None:
-            m=0; lim=N**rem
-            for d in range(1, N+1):
-                p=cp*d
-                if target%p==0 and target//p<=lim: m|=1<<d
-            _mul_m[k]=m
-        return m
-    def _mask_sub0(target):
-        m=_sub0_m.get(target)
-        if m is None:
-            m=0
-            for d in range(1, N+1):
-                if (1<=d-target<=N) or (d+target<=N): m|=1<<d
-            _sub0_m[target]=m
-        return m
-    def _mask_div0(target):
-        m=_div0_m.get(target)
-        if m is None:
-            m=0
-            for d in range(1, N+1):
-                if (d%target==0 and 1<=d//target<=N) or (1<=d*target<=N): m|=1<<d
-            _div0_m[target]=m
-        return m
-    def _mask_sub(target, first):
-        k=(target, first)
-        m=_sub_m.get(k)
-        if m is None:
-            m=0
-            for d in range(1, N+1):
-                if abs(first-d)==target: m|=1<<d
-            _sub_m[k]=m
-        return m
-    def _mask_div(target, first):
-        k=(target, first)
-        m=_div_m.get(k)
-        if m is None:
-            m=0
-            for d in range(1, N+1):
-                lo=d if d<first else first; hi=first if d<first else d
-                if hi%lo==0 and hi//lo==target: m|=1<<d
-            _div_m[k]=m
-        return m
     _cinfo=[[-1]*N for _ in range(N)]
     for _ci,(_cells,_t,_op) in enumerate(cages):
         for _r,_c in _cells: _cinfo[_r][_c]=(_ci,_t,_op)
