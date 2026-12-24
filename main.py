@@ -108,3 +108,20 @@ def solve(N, cages):
         return False
     if search(): return grid
     return None
+os.makedirs(O,exist_ok=True)
+for f in sorted(os.listdir(I)):
+    if not f.endswith('.in'): continue
+    lines=open(I+'/'+f).read().splitlines()
+    idx=1; T=int(lines[0].split()[0]); out=[]
+    for _ in range(T):
+        N=int(lines[idx].split()[0]); idx+=1
+        cages=[]; covered=0
+        while covered<N*N:
+            parts=lines[idx].split(); idx+=1
+            target=int(parts[0]); pos=1; op=None
+            if parts[1] in '+-*/': op=parts[1]; pos=2
+            cells=[(int(parts[i]),int(parts[i+1])) for i in range(pos,len(parts),2)]
+            cages.append((cells,target,op)); covered+=len(cells)
+        sol=solve(N,cages)
+        for row in sol: out.append(' '.join(map(str,row)))
+    open(O+'/'+f[:-3]+'.out','w').write('\n'.join(out)+'\n')
