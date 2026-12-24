@@ -4,9 +4,6 @@ O=os.getenv('MAKEFUN_OUTPUT_DIR') or os.getenv('OUTPUT_DIR') or '/output'
 def solve(N, cages):
     grid=[[0]*N for _ in range(N)]
     row_used=[0]*N; col_used=[0]*N
-    cell_cage=[[-1]*N for _ in range(N)]
-    for ci,(cells,_,_) in enumerate(cages):
-        for r,c in cells: cell_cage[r][c]=ci
     # Pre-fill single-cell cages.
     for cells,target,op in cages:
         if op is None:
@@ -150,7 +147,7 @@ def solve(N, cages):
         _m=best_mask
         while _m:
             _b=_m & -_m; _m^=_b; best_cands.append(_b.bit_length()-1)
-        r,c=best; ci=cell_cage[r][c]
+        r,c=best; ci=_cinfo[r][c][0]
         first_cell=ccnt[ci]==0
         for d in best_cands:
             grid[r][c]=d; row_used[r]|=1<<d; col_used[c]|=1<<d
