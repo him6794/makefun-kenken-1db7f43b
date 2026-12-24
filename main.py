@@ -41,8 +41,7 @@ def solve(N, cages):
         out=[]
         while avail:
             b=avail & -avail; avail^=b
-            d=b.bit_length()-1
-            if feasible(ci,d,first): out.append(d)
+            if feasible(ci,b.bit_length()-1,first): out.append(b.bit_length()-1)
         return out
     def search():
         best=None; best_cands=None
@@ -57,13 +56,14 @@ def solve(N, cages):
             if best_cands is not None and len(best_cands)==1: break
         if best is None: return True
         r,c=best; ci=cell_cage[r][c]
-        saved_first=cfirst[ci]
+        first_cell=ccnt[ci]==0
         for d in best_cands:
             grid[r][c]=d; row_used[r]|=1<<d; col_used[c]|=1<<d
-            if ccnt[ci]==0: cfirst[ci]=d
+            if first_cell: cfirst[ci]=d
             ccnt[ci]+=1; csum[ci]+=d; cprod[ci]*=d
             if search(): return True
-            ccnt[ci]-=1; csum[ci]-=d; cprod[ci]//=d; cfirst[ci]=saved_first
+            ccnt[ci]-=1; csum[ci]-=d; cprod[ci]//=d
+            if first_cell: cfirst[ci]=0
             grid[r][c]=0; row_used[r]&=~(1<<d); col_used[c]&=~(1<<d)
         return False
     if search(): return grid
