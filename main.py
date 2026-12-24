@@ -78,12 +78,13 @@ def solve(N, cages):
         else: feas=FULL
         return avail&feas
     def search():
+        _cand=candidates; _bc=int.bit_count
         best=None; best_mask=0; best_cnt=1<<30
         for r in range(N):
             for c in range(N):
                 if grid[r][c]==0:
-                    m=candidates(r,c)
-                    cnt=m.bit_count()
+                    m=_cand(r,c)
+                    cnt=_bc(m)
                     if not cnt: return False
                     if cnt<best_cnt:
                         best=(r,c); best_mask=m; best_cnt=cnt
