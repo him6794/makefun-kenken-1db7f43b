@@ -22,7 +22,8 @@ def solve(N, cages):
     def candidates(r,c):
         avail=FULL & ~(row_used[r]|col_used[c])
         ci,target,op=_cinfo[r][c]
-        rem=csize[ci]-ccnt[ci]-1
+        cc=ccnt[ci]
+        rem=csize[ci]-cc-1
         if op is None: feas=FULL
         elif op=='+':
             k=(target, csum[ci], rem)
@@ -42,7 +43,7 @@ def solve(N, cages):
                     if target%p==0 and target//p<=lim: feas|=1<<d
                 _mul_m[k]=feas
         elif op=='-':
-            if ccnt[ci]==0:
+            if cc==0:
                 feas=_sub0_m.get(target)
                 if feas is None:
                     feas=0
@@ -58,7 +59,7 @@ def solve(N, cages):
                         if abs(cfirst[ci]-d)==target: feas|=1<<d
                     _sub_m[k]=feas
         elif op=='/':
-            if ccnt[ci]==0:
+            if cc==0:
                 feas=_div0_m.get(target)
                 if feas is None:
                     feas=0
