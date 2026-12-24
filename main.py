@@ -16,29 +16,80 @@ def solve(N, cages):
     csize=[len(cells) for cells,_,_ in cages]
     ccnt=[0]*len(cages); csum=[0]*len(cages); cprod=[1]*len(cages); cfirst=[0]*len(cages)
     FULL=(1<<(N+1))-2
+    # Digit-feasibility masks (bit d set iff digit d can be placed in this
+    # cage state). Cached per (op, target, incremental state, rem).
+    _add_m={}; _mul_m={}; _sub0_m={}; _div0_m={}; _sub_m={}; _div_m={}
+    def _mask_add(target, cs, rem):
+        k=(target, cs, rem)
+        m=_add_m.get(k)
+        if m is None:
+            m=0
+            for d in range(1, N+1):
+                if cs+d<=target<=cs+d+N*rem: m|=1<<d
+            _add_m[k]=m
+        return m
+    def _mask_mul(target, cp, rem):
+        k=(target, cp, rem)
+        m=_mul_m.get(k)
+        if m is None:
+            m=0; lim=N**rem
+            for d in range(1, N+1):
+                p=cp*d
+                if target%p==0 and target//p<=lim: m|=1<<d
+            _mul_m[k]=m
+        return m
+    def _mask_sub0(target):
+        m=_sub0_m.get(target)
+        if m is None:
+            m=0
+            for d in range(1, N+1):
+                if (1<=d-target<=N) or (d+target<=N): m|=1<<d
+            _sub0_m[target]=m
+        return m
+    def _mask_div0(target):
+        m=_div0_m.get(target)
+        if m is None:
+            m=0
+            for d in range(1, N+1):
+                if (d%target==0 and 1<=d//target<=N) or (1<=d*target<=N): m|=1<<d
+            _div0_m[target]=m
+        return m
+    def _mask_sub(target, first):
+        k=(target, first)
+        m=_sub_m.get(k)
+        if m is None:
+            m=0
+            for d in range(1, N+1):
+                if abs(first-d)==target: m|=1<<d
+            _sub_m[k]=m
+        return m
+    def _mask_div(target, first):
+        k=(target, first)
+        m=_div_m.get(k)
+        if m is None:
+            m=0
+            for d in range(1, N+1):
+                lo=d if d<first else first; hi=first if d<first else d
+                if hi%lo==0 and hi//lo==target: m|=1<<d
+            _div_m[k]=m
+        return m
     def candidates(r,c):
         avail=FULL & ~(row_used[r]|col_used[c])
         ci=cell_cage[r][c]
         _cells,target,op=cages[ci]
         rem=csize[ci]-ccnt[ci]-1
-        first=cfirst[ci]
-        cnt=ccnt[ci]; cs=csum[ci]; cp=cprod[ci]
+        if op is None: feas=FULL
+        elif op=='+': feas=_mask_add(target, csum[ci], rem)
+        elif op=='*': feas=_mask_mul(target, cprod[ci], rem)
+        elif op=='-':
+            feas=_mask_sub0(target) if ccnt[ci]==0 else _mask_sub(target, cfirst[ci])
+        elif op=='/':
+            feas=_mask_div0(target) if ccnt[ci]==0 else _mask_div(target, cfirst[ci])
+        else: feas=FULL
+        avail&=feas
         out=[]
         while avail:
-            b=avail & -avail; avail^=b; d=b.bit_length()-1
-            if op is None: ok=True
-            elif op=='+': ok = cs+d<=target<=cs+d+N*rem
-            elif op=='*':
-                p=cp*d; ok = target%p==0 and (target//p)<=N**rem
-            elif op=='-':
-                ok = ((d-target>=1 and d-target<=N) or (d+target<=N)) if cnt==0 else abs(first-d)==target
-            elif op=='/':
-                if cnt==0: ok = (d%target==0 and 1<=d//target<=N) or (1<=d*target<=N)
-                else:
-                    lo=d if d<first else first; hi=first if d<first else d
-                    ok = hi%lo==0 and hi//lo==target
-            else: ok=True
-            if ok: out.append(d)
+            b=avail & -avail; avail^=b; out.append(b.bit_length()-1)
         return out
     def search():
         best=None; best_cands=None
