@@ -86,23 +86,24 @@ def solve(N, cages):
         elif op=='/':
             feas=_mask_div0(target) if ccnt[ci]==0 else _mask_div(target, cfirst[ci])
         else: feas=FULL
-        avail&=feas
-        out=[]
-        while avail:
-            b=avail & -avail; avail^=b; out.append(b.bit_length()-1)
-        return out
+        return avail&feas
     def search():
-        best=None; best_cands=None
+        best=None; best_mask=0; best_cnt=1<<30
         for r in range(N):
             for c in range(N):
                 if grid[r][c]==0:
-                    cands=candidates(r,c)
-                    if not cands: return False
-                    if best_cands is None or len(cands)<len(best_cands):
-                        best=(r,c); best_cands=cands
-                        if len(cands)==1: break
-            if best_cands is not None and len(best_cands)==1: break
+                    m=candidates(r,c)
+                    cnt=m.bit_count()
+                    if not cnt: return False
+                    if cnt<best_cnt:
+                        best=(r,c); best_mask=m; best_cnt=cnt
+                        if cnt==1: break
+            if best is not None and best_cnt==1: break
         if best is None: return True
+        best_cands=[]
+        _m=best_mask
+        while _m:
+            _b=_m & -_m; _m^=_b; best_cands.append(_b.bit_length()-1)
         r,c=best; ci=cell_cage[r][c]
         first_cell=ccnt[ci]==0
         for d in best_cands:
