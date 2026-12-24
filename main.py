@@ -73,10 +73,12 @@ def solve(N, cages):
                 if hi%lo==0 and hi//lo==target: m|=1<<d
             _div_m[k]=m
         return m
+    _cinfo=[[-1]*N for _ in range(N)]
+    for _ci,(_cells,_t,_op) in enumerate(cages):
+        for _r,_c in _cells: _cinfo[_r][_c]=(_ci,_t,_op)
     def candidates(r,c):
         avail=FULL & ~(row_used[r]|col_used[c])
-        ci=cell_cage[r][c]
-        _cells,target,op=cages[ci]
+        ci,target,op=_cinfo[r][c]
         rem=csize[ci]-ccnt[ci]-1
         if op is None: feas=FULL
         elif op=='+': feas=_mask_add(target, csum[ci], rem)
