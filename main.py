@@ -81,12 +81,56 @@ def solve(N, cages):
         ci,target,op=_cinfo[r][c]
         rem=csize[ci]-ccnt[ci]-1
         if op is None: feas=FULL
-        elif op=='+': feas=_mask_add(target, csum[ci], rem)
-        elif op=='*': feas=_mask_mul(target, cprod[ci], rem)
+        elif op=='+':
+            k=(target, csum[ci], rem)
+            feas=_add_m.get(k)
+            if feas is None:
+                feas=0
+                for d in range(1, N+1):
+                    if csum[ci]+d<=target<=csum[ci]+d+N*rem: feas|=1<<d
+                _add_m[k]=feas
+        elif op=='*':
+            k=(target, cprod[ci], rem)
+            feas=_mul_m.get(k)
+            if feas is None:
+                feas=0; lim=N**rem
+                for d in range(1, N+1):
+                    p=cprod[ci]*d
+                    if target%p==0 and target//p<=lim: feas|=1<<d
+                _mul_m[k]=feas
         elif op=='-':
-            feas=_mask_sub0(target) if ccnt[ci]==0 else _mask_sub(target, cfirst[ci])
+            if ccnt[ci]==0:
+                feas=_sub0_m.get(target)
+                if feas is None:
+                    feas=0
+                    for d in range(1, N+1):
+                        if (1<=d-target<=N) or (d+target<=N): feas|=1<<d
+                    _sub0_m[target]=feas
+            else:
+                k=(target, cfirst[ci])
+                feas=_sub_m.get(k)
+                if feas is None:
+                    feas=0
+                    for d in range(1, N+1):
+                        if abs(cfirst[ci]-d)==target: feas|=1<<d
+                    _sub_m[k]=feas
         elif op=='/':
-            feas=_mask_div0(target) if ccnt[ci]==0 else _mask_div(target, cfirst[ci])
+            if ccnt[ci]==0:
+                feas=_div0_m.get(target)
+                if feas is None:
+                    feas=0
+                    for d in range(1, N+1):
+                        if (d%target==0 and 1<=d//target<=N) or (1<=d*target<=N): feas|=1<<d
+                    _div0_m[target]=feas
+            else:
+                k=(target, cfirst[ci])
+                feas=_div_m.get(k)
+                if feas is None:
+                    feas=0
+                    for d in range(1, N+1):
+                        lo=d if d<cfirst[ci] else cfirst[ci]; hi=cfirst[ci] if d<cfirst[ci] else d
+                        if hi%lo==0 and hi//lo==target: feas|=1<<d
+                    _div_m[k]=feas
         else: feas=FULL
         return avail&feas
     def search():
