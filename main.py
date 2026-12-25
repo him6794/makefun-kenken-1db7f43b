@@ -19,71 +19,72 @@ def solve(N, cages):
     _cinfo=[[-1]*N for _ in range(N)]
     for _ci,(_cells,_t,_op) in enumerate(cages):
         for _r,_c in _cells: _cinfo[_r][_c]=(_ci,_t,_op)
-    def candidates(r,c, _FULL=FULL, _ru=row_used, _cu=col_used, _ci=_cinfo, _cc=ccnt, _cs=csum, _cp=cprod, _cf=cfirst, _sz=csize):
-        avail=_FULL & ~(_ru[r]|_cu[c])
-        ci,target,op=_ci[r][c]
-        cc=_cc[ci]
-        rem=_sz[ci]-cc-1
-        if op is None: feas=FULL
-        elif op=='+':
-            k=(target, _cs[ci], rem)
-            feas=_add_m.get(k)
-            if feas is None:
-                feas=0
-                for d in range(1, N+1):
-                    if _cs[ci]+d<=target<=_cs[ci]+d+N*rem: feas|=1<<d
-                _add_m[k]=feas
-        elif op=='*':
-            k=(target, _cp[ci], rem)
-            feas=_mul_m.get(k)
-            if feas is None:
-                feas=0; lim=N**rem
-                for d in range(1, N+1):
-                    p=_cp[ci]*d
-                    if target%p==0 and target//p<=lim: feas|=1<<d
-                _mul_m[k]=feas
-        elif op=='-':
-            if cc==0:
-                feas=_sub0_m.get(target)
-                if feas is None:
-                    feas=0
-                    for d in range(1, N+1):
-                        if (1<=d-target<=N) or (d+target<=N): feas|=1<<d
-                    _sub0_m[target]=feas
-            else:
-                k=(target, _cf[ci])
-                feas=_sub_m.get(k)
-                if feas is None:
-                    feas=0
-                    for d in range(1, N+1):
-                        if abs(_cf[ci]-d)==target: feas|=1<<d
-                    _sub_m[k]=feas
-        elif op=='/':
-            if cc==0:
-                feas=_div0_m.get(target)
-                if feas is None:
-                    feas=0
-                    for d in range(1, N+1):
-                        if (d%target==0 and 1<=d//target<=N) or (1<=d*target<=N): feas|=1<<d
-                    _div0_m[target]=feas
-            else:
-                k=(target, _cf[ci])
-                feas=_div_m.get(k)
-                if feas is None:
-                    feas=0
-                    for d in range(1, N+1):
-                        lo=d if d<_cf[ci] else _cf[ci]; hi=_cf[ci] if d<_cf[ci] else d
-                        if hi%lo==0 and hi//lo==target: feas|=1<<d
-                    _div_m[k]=feas
-        else: feas=FULL
-        return avail&feas
     def search():
-        _cand=candidates; _bc=int.bit_count; _ru=row_used; _cu=col_used; _g=grid
+        _FULL=FULL; _bc=int.bit_count; _ru=row_used; _cu=col_used; _g=grid
+        _ci=_cinfo; _cc=ccnt; _cs=csum; _cp=cprod; _cf=cfirst; _sz=csize
+        _am=_add_m; _mm=_mul_m; _s0=_sub0_m; _d0=_div0_m; _sm=_sub_m; _dm=_div_m
         best=None; best_mask=0; best_cnt=1<<30
         for r in range(N):
             for c in range(N):
                 if _g[r][c]==0:
-                    m=_cand(r,c)
+                    avail=_FULL & ~(_ru[r]|_cu[c])
+                    if not avail: return False
+                    ci,target,op=_ci[r][c]
+                    cc=_cc[ci]
+                    rem=_sz[ci]-cc-1
+                    if op is None: feas=_FULL
+                    elif op=='+':
+                        k=(target, _cs[ci], rem)
+                        feas=_am.get(k)
+                        if feas is None:
+                            feas=0
+                            for d in range(1, N+1):
+                                if _cs[ci]+d<=target<=_cs[ci]+d+N*rem: feas|=1<<d
+                            _am[k]=feas
+                    elif op=='*':
+                        k=(target, _cp[ci], rem)
+                        feas=_mm.get(k)
+                        if feas is None:
+                            feas=0; lim=N**rem
+                            for d in range(1, N+1):
+                                pr=_cp[ci]*d
+                                if target%pr==0 and target//pr<=lim: feas|=1<<d
+                            _mm[k]=feas
+                    elif op=='-':
+                        if cc==0:
+                            feas=_s0.get(target)
+                            if feas is None:
+                                feas=0
+                                for d in range(1, N+1):
+                                    if (1<=d-target<=N) or (d+target<=N): feas|=1<<d
+                                _s0[target]=feas
+                        else:
+                            k=(target, _cf[ci])
+                            feas=_sm.get(k)
+                            if feas is None:
+                                feas=0
+                                for d in range(1, N+1):
+                                    if abs(_cf[ci]-d)==target: feas|=1<<d
+                                _sm[k]=feas
+                    elif op=='/':
+                        if cc==0:
+                            feas=_d0.get(target)
+                            if feas is None:
+                                feas=0
+                                for d in range(1, N+1):
+                                    if (d%target==0 and 1<=d//target<=N) or (1<=d*target<=N): feas|=1<<d
+                                _d0[target]=feas
+                        else:
+                            k=(target, _cf[ci])
+                            feas=_dm.get(k)
+                            if feas is None:
+                                feas=0
+                                for d in range(1, N+1):
+                                    lo=d if d<_cf[ci] else _cf[ci]; hi=_cf[ci] if d<_cf[ci] else d
+                                    if hi%lo==0 and hi//lo==target: feas|=1<<d
+                                _dm[k]=feas
+                    else: feas=_FULL
+                    m=avail&feas
                     cnt=_bc(m)
                     if not cnt: return False
                     if cnt<best_cnt:
