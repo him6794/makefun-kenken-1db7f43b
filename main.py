@@ -24,12 +24,22 @@ def solve(N, cages):
         _ci=_cinfo; _cc=ccnt; _cs=csum; _cp=cprod; _cf=cfirst; _sz=csize
         _am=_add_m; _mm=_mul_m; _s0=_sub0_m; _d0=_div0_m; _sm=_sub_m; _dm=_div_m
         best=None; best_mask=0; best_cnt=1<<30
+        cage_feas={}
         for r in range(N):
             for c in range(N):
                 if _g[r][c]==0:
                     avail=_FULL & ~(_ru[r]|_cu[c])
                     if not avail: return False
                     ci,target,op=_ci[r][c]
+                    if ci in cage_feas:
+                        feas=cage_feas[ci]
+                        m=avail&feas
+                        cnt=_bc(m)
+                        if not cnt: return False
+                        if cnt<best_cnt:
+                            best=(r,c); best_mask=m; best_cnt=cnt
+                            if cnt==1: break
+                        continue
                     cc=_cc[ci]
                     rem=_sz[ci]-cc-1
                     if op is None: feas=_FULL
@@ -84,6 +94,7 @@ def solve(N, cages):
                                     if hi%lo==0 and hi//lo==target: feas|=1<<d
                                 _dm[k]=feas
                     else: feas=_FULL
+                    cage_feas[ci]=feas
                     m=avail&feas
                     cnt=_bc(m)
                     if not cnt: return False
