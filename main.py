@@ -104,6 +104,21 @@ def solve(N, cages):
         r,c=best; ci=_cinfo[r][c][0]
         first_cell=ccnt[ci]==0
         _m=best_mask
+        if _cinfo[r][c][2] in ('-','/'):
+            # Descending digit order for - and / cages.
+            _bits=[]
+            _t=_m
+            while _t:
+                _b=_t & -_t; _t^=_b; _bits.append(_b.bit_length()-1)
+            for d in reversed(_bits):
+                grid[r][c]=d; row_used[r]|=1<<d; col_used[c]|=1<<d
+                if first_cell: cfirst[ci]=d
+                ccnt[ci]+=1; csum[ci]+=d; cprod[ci]*=d
+                if search(): return True
+                ccnt[ci]-=1; csum[ci]-=d; cprod[ci]//=d
+                if first_cell: cfirst[ci]=0
+                grid[r][c]=0; row_used[r]&=~(1<<d); col_used[c]&=~(1<<d)
+            return False
         while _m:
             _b=_m & -_m; _m^=_b; d=_b.bit_length()-1
             grid[r][c]=d; row_used[r]|=1<<d; col_used[c]|=1<<d
