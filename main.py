@@ -104,7 +104,7 @@ def solve(N, cages):
         r,c=best; ci=_cinfo[r][c][0]
         first_cell=ccnt[ci]==0
         _m=best_mask
-        if _cinfo[r][c][2] in ('-','/'):
+        if _cinfo[r][c][2] in ('-','/','*'):
             # Descending digit order for - and / cages.
             _bits=[]
             _t=_m
