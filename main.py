@@ -1,6 +1,7 @@
 import os,sys
 I=os.getenv('MAKEFUN_INPUT_DIR') or os.getenv('INPUT_DIR') or '/input'
 O=os.getenv('MAKEFUN_OUTPUT_DIR') or os.getenv('OUTPUT_DIR') or '/output'
+_ADD_M={}; _MUL_M={}; _SUB0_M={}; _DIV0_M={}; _SUB_M={}; _DIV_M={}
 def solve(N, cages):
     grid=[[0]*N for _ in range(N)]
     row_used=[0]*N; col_used=[0]*N
@@ -15,14 +16,13 @@ def solve(N, cages):
     FULL=(1<<(N+1))-2
     # Digit-feasibility masks (bit d set iff digit d can be placed in this
     # cage state). Cached per (op, target, incremental state, rem).
-    _add_m={}; _mul_m={}; _sub0_m={}; _div0_m={}; _sub_m={}; _div_m={}
     _cinfo=[[-1]*N for _ in range(N)]
     for _ci,(_cells,_t,_op) in enumerate(cages):
         for _r,_c in _cells: _cinfo[_r][_c]=(_ci,_t,_op)
     def search():
         _FULL=FULL; _bc=int.bit_count; _ru=row_used; _cu=col_used; _g=grid
         _ci=_cinfo; _cc=ccnt; _cs=csum; _cp=cprod; _cf=cfirst; _sz=csize
-        _am=_add_m; _mm=_mul_m; _s0=_sub0_m; _d0=_div0_m; _sm=_sub_m; _dm=_div_m
+        _am=_ADD_M; _mm=_MUL_M; _s0=_SUB0_M; _d0=_DIV0_M; _sm=_SUB_M; _dm=_DIV_M
         best=None; best_mask=0; best_cnt=1<<30
         cage_feas=[None]*len(cages)
         for r in range(N):
@@ -44,14 +44,14 @@ def solve(N, cages):
                     rem=_sz[ci]-cc-1
                     if op is None: feas=_FULL
                     elif op=='+':
-                        k=(target, _cs[ci], rem)
+                        k=(N, target, _cs[ci], rem)
                         feas=_am.get(k)
                         if feas is None:
                             lo=max(1, target-N*rem-_cs[ci]); hi=min(N, target-_cs[ci])
                             feas=((1<<(hi+1))-2) & ~((1<<lo)-2) if lo<=hi else 0
                             _am[k]=feas
                     elif op=='*':
-                        k=(target, _cp[ci], rem)
+                        k=(N, target, _cp[ci], rem)
                         feas=_mm.get(k)
                         if feas is None:
                             feas=0; lim=N**rem
@@ -61,14 +61,14 @@ def solve(N, cages):
                             _mm[k]=feas
                     elif op=='-':
                         if cc==0:
-                            feas=_s0.get(target)
+                            feas=_s0.get((N, target))
                             if feas is None:
                                 feas=0
                                 for d in range(1, N+1):
                                     if (1<=d-target<=N) or (d+target<=N): feas|=1<<d
-                                _s0[target]=feas
+                                _s0[(N, target)]=feas
                         else:
-                            k=(target, _cf[ci])
+                            k=(N, target, _cf[ci])
                             feas=_sm.get(k)
                             if feas is None:
                                 f=_cf[ci]; feas=0
@@ -77,14 +77,14 @@ def solve(N, cages):
                                 _sm[k]=feas
                     elif op=='/':
                         if cc==0:
-                            feas=_d0.get(target)
+                            feas=_d0.get((N, target))
                             if feas is None:
                                 feas=0
                                 for d in range(1, N+1):
                                     if (d%target==0 and 1<=d//target<=N) or (1<=d*target<=N): feas|=1<<d
-                                _d0[target]=feas
+                                _d0[(N, target)]=feas
                         else:
-                            k=(target, _cf[ci])
+                            k=(N, target, _cf[ci])
                             feas=_dm.get(k)
                             if feas is None:
                                 f=_cf[ci]; feas=0
