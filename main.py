@@ -71,7 +71,7 @@ def solve(N, cages):
                             k=(target, _cf[ci])
                             feas=_sm.get(k)
                             if feas is None:
-                                f=_cf[ci]
+                                f=_cf[ci]; feas=0
                                 if 1<=f-target<=N: feas|=1<<(f-target)
                                 if 1<=f+target<=N: feas|=1<<(f+target)
                                 _sm[k]=feas
