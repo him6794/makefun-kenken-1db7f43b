@@ -101,14 +101,11 @@ def solve(N, cages):
                         if cnt==1: break
             if best is not None and best_cnt==1: break
         if best is None: return True
-        best_cands=[]
-        _m=best_mask
-        while _m:
-            _b=_m & -_m; _m^=_b; best_cands.append(_b.bit_length()-1)
-        best_cands.sort()
         r,c=best; ci=_cinfo[r][c][0]
         first_cell=ccnt[ci]==0
-        for d in best_cands:
+        _m=best_mask
+        while _m:
+            _b=_m & -_m; _m^=_b; d=_b.bit_length()-1
             grid[r][c]=d; row_used[r]|=1<<d; col_used[c]|=1<<d
             if first_cell: cfirst[ci]=d
             ccnt[ci]+=1; csum[ci]+=d; cprod[ci]*=d
