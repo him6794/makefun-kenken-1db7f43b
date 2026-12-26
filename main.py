@@ -47,9 +47,8 @@ def solve(N, cages):
                         k=(target, _cs[ci], rem)
                         feas=_am.get(k)
                         if feas is None:
-                            feas=0
-                            for d in range(1, N+1):
-                                if _cs[ci]+d<=target<=_cs[ci]+d+N*rem: feas|=1<<d
+                            lo=max(1, target-N*rem-_cs[ci]); hi=min(N, target-_cs[ci])
+                            feas=((1<<(hi+1))-2) & ~((1<<lo)-2) if lo<=hi else 0
                             _am[k]=feas
                     elif op=='*':
                         k=(target, _cp[ci], rem)
@@ -72,9 +71,9 @@ def solve(N, cages):
                             k=(target, _cf[ci])
                             feas=_sm.get(k)
                             if feas is None:
-                                feas=0
-                                for d in range(1, N+1):
-                                    if abs(_cf[ci]-d)==target: feas|=1<<d
+                                f=_cf[ci]
+                                if 1<=f-target<=N: feas|=1<<(f-target)
+                                if 1<=f+target<=N: feas|=1<<(f+target)
                                 _sm[k]=feas
                     elif op=='/':
                         if cc==0:
@@ -88,10 +87,9 @@ def solve(N, cages):
                             k=(target, _cf[ci])
                             feas=_dm.get(k)
                             if feas is None:
-                                feas=0
-                                for d in range(1, N+1):
-                                    lo=d if d<_cf[ci] else _cf[ci]; hi=_cf[ci] if d<_cf[ci] else d
-                                    if hi%lo==0 and hi//lo==target: feas|=1<<d
+                                f=_cf[ci]; feas=0
+                                if f%target==0 and 1<=f//target<=N: feas|=1<<(f//target)
+                                if 1<=f*target<=N: feas|=1<<(f*target)
                                 _dm[k]=feas
                     else: feas=_FULL
                     cage_feas[ci]=feas
