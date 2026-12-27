@@ -108,23 +108,23 @@ def solve(N, cages):
             # Descending digit order for - / * cages: take highest bit first.
             while _m:
                 d=_m.bit_length()-1; _m&=~(1<<d)
-                grid[r][c]=d; row_used[r]|=1<<d; col_used[c]|=1<<d
+                _g[r][c]=d; _ru[r]|=1<<d; _cu[c]|=1<<d
                 if first_cell: cfirst[ci]=d
                 ccnt[ci]+=1; csum[ci]+=d; cprod[ci]*=d
                 if search(): return True
                 ccnt[ci]-=1; csum[ci]-=d; cprod[ci]//=d
                 if first_cell: cfirst[ci]=0
-                grid[r][c]=0; row_used[r]&=~(1<<d); col_used[c]&=~(1<<d)
+                _g[r][c]=0; _ru[r]&=~(1<<d); _cu[c]&=~(1<<d)
             return False
         while _m:
             _b=_m & -_m; _m^=_b; d=_b.bit_length()-1
-            grid[r][c]=d; row_used[r]|=1<<d; col_used[c]|=1<<d
+            _g[r][c]=d; _ru[r]|=1<<d; _cu[c]|=1<<d
             if first_cell: cfirst[ci]=d
             ccnt[ci]+=1; csum[ci]+=d; cprod[ci]*=d
             if search(): return True
             ccnt[ci]-=1; csum[ci]-=d; cprod[ci]//=d
             if first_cell: cfirst[ci]=0
-            grid[r][c]=0; row_used[r]&=~(1<<d); col_used[c]&=~(1<<d)
+            _g[r][c]=0; _ru[r]&=~(1<<d); _cu[c]&=~(1<<d)
         return False
     if search(): return grid
     return None
