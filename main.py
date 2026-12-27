@@ -114,26 +114,26 @@ def solve(N, cages):
         r,c=best; ci=_cinfo[r][c][0]
         first_cell=ccnt[ci]==0
         _m=best_mask
-        if _cinfo[r][c][2] in ('-','/','*'):
+        if _ci[r][c][2] in ('-','/','*'):
             # Descending digit order for - / * cages: take highest bit first.
             while _m:
                 d=_m.bit_length()-1; _m&=~(1<<d)
                 _g[r][c]=d; _ru[r]|=1<<d; _cu[c]|=1<<d
-                if first_cell: cfirst[ci]=d
-                ccnt[ci]+=1; csum[ci]+=d; cprod[ci]*=d
+                if first_cell: _cf[ci]=d
+                _cc[ci]+=1; _cs[ci]+=d; _cp[ci]*=d
                 if search(): return True
-                ccnt[ci]-=1; csum[ci]-=d; cprod[ci]//=d
-                if first_cell: cfirst[ci]=0
+                _cc[ci]-=1; _cs[ci]-=d; _cp[ci]//=d
+                if first_cell: _cf[ci]=0
                 _g[r][c]=0; _ru[r]&=~(1<<d); _cu[c]&=~(1<<d)
             return False
         while _m:
             _b=_m & -_m; _m^=_b; d=_b.bit_length()-1
             _g[r][c]=d; _ru[r]|=1<<d; _cu[c]|=1<<d
-            if first_cell: cfirst[ci]=d
-            ccnt[ci]+=1; csum[ci]+=d; cprod[ci]*=d
+            if first_cell: _cf[ci]=d
+            _cc[ci]+=1; _cs[ci]+=d; _cp[ci]*=d
             if search(): return True
-            ccnt[ci]-=1; csum[ci]-=d; cprod[ci]//=d
-            if first_cell: cfirst[ci]=0
+            _cc[ci]-=1; _cs[ci]-=d; _cp[ci]//=d
+            if first_cell: _cf[ci]=0
             _g[r][c]=0; _ru[r]&=~(1<<d); _cu[c]&=~(1<<d)
         return False
     if search(): return grid
