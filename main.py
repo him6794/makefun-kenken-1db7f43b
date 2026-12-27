@@ -1,7 +1,16 @@
 import os,sys
 I=os.getenv('MAKEFUN_INPUT_DIR') or os.getenv('INPUT_DIR') or '/input'
 O=os.getenv('MAKEFUN_OUTPUT_DIR') or os.getenv('OUTPUT_DIR') or '/output'
-_ADD_M={}; _MUL_M={}; _SUB0_M={}; _DIV0_M={}; _SUB_M={}; _DIV_M={}
+_ADD_M={}; _MUL_M={}; _SUB0_M={}; _DIV0_M={}; _SUB_M={}; _DIV_M={}; _PROD_SETS={}
+def _prod_sets(N):
+    ps=_PROD_SETS.get(N)
+    if ps is None:
+        ps=[{1}]+[set() for _ in range(N)]
+        for k in range(1, N+1):
+            for v in ps[k-1]:
+                for d in range(1, N+1): ps[k].add(v*d)
+        _PROD_SETS[N]=ps
+    return ps
 def solve(N, cages):
     grid=[[0]*N for _ in range(N)]
     row_used=[0]*N; col_used=[0]*N
@@ -54,10 +63,11 @@ def solve(N, cages):
                         k=(N, target, _cp[ci], rem)
                         feas=_mm.get(k)
                         if feas is None:
-                            feas=0; lim=N**rem
+                            ps=_prod_sets(N)[rem]
+                            feas=0
                             for d in range(1, N+1):
                                 pr=_cp[ci]*d
-                                if target%pr==0 and target//pr<=lim: feas|=1<<d
+                                if target%pr==0 and target//pr in ps: feas|=1<<d
                             _mm[k]=feas
                     elif op=='-':
                         if cc==0:
